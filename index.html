@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AXION | Mobile & PC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;900&display=swap');
+        
+        body { background-color: #000; color: white; font-family: 'Inter', sans-serif; margin: 0; overflow-x: hidden; }
+        
+        /* Fundo Dinâmico */
+        .bg-grid {
+            position: fixed; inset: 0;
+            background-image: radial-gradient(circle at 50% 50%, rgba(0, 242, 255, 0.05) 0%, transparent 50%),
+                              linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            z-index: -1;
+        }
+
+        /* Área de Scroll Real */
+        #video-trigger-area {
+            position: relative;
+            width: 100%;
+            height: 300vh; /* Altura para o vídeo rodar enquanto desce */
+        }
+
+        /* Wrapper do Canvas - Prende na tela */
+        .canvas-wrapper {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 20;
+            opacity: 0; /* Começa invisível (Fade-in) */
+            transform: scale(0.8); /* Começa menor */
+            transition: opacity 0.5s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        #axionCanvas {
+            width: 90%;
+            max-width: 420px; /* Tamanho no PC */
+            height: auto;
+            -webkit-mask-image: radial-gradient(ellipse 55% 80% at 50% 50%, black 20%, transparent 90%);
+            mask-image: radial-gradient(ellipse 55% 80% at 50% 50%, black 20%, transparent 90%);
+            mix-blend-mode: screen;
+            filter: brightness(1.1);
+        }
+
+        /* AJUSTE ESPECÍFICO PARA CELULAR */
+        @media (max-width: 768px) {
+            #axionCanvas { max-width: 280px; }
+            .hero-text { font-size: 3.5rem !important; }
+        }
+
+        .section { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-grid"></div>
+
+    <nav class="fixed top-0 w-full p-6 flex justify-between items-center z-50 px-6 md:px-12 bg-black/20 backdrop-blur-md border-b border-white/5">
+        <div class="text-xl font-black text-white">AXION <span class="text-cyan-400">CORE</span></div>
+        <button class="bg-white text-black px-5 py-2 rounded-full text-[10px] font-bold tracking-widest uppercase hover:bg-cyan-400 transition">Acessar</button>
+    </nav>
+
+    <!-- Início -->
+    <section class="section">
+        <img src="https://i.postimg.cc/wxsBJPWy/Imagem-redonda-sem-202604022335-removebg-preview.png" class="w-48 md:w-64 mb-8 drop-shadow-[0_0_30px_rgba(0,183,255,0.4)]">
+        <h1 class="hero-text text-6xl md:text-8xl font-black tracking-tighter uppercase leading-none">Power<br><span class="text-cyan-500">Infinite</span></h1>
+        <p class="text-gray-500 mt-6 tracking-[0.3em] text-[10px] uppercase animate-pulse">Desça para ver a tecnologia</p>
+    </section>
+
+    <!-- Seção de Animação -->
+    <div id="video-trigger-area">
+        <div class="canvas-wrapper" id="canvasWrapper">
+            <canvas id="axionCanvas"></canvas>
+            <!-- Fonte do Vídeo -->
+            <video id="vSource" preload="auto" muted playsinline style="display:none">
+                <source src="Cell_phone_on_202604030016.mp4" type="video/mp4">
+            </video>
+        </div>
+    </div>
+
+    <!-- Final -->
+    <section class="section">
+        <h2 class="text-4xl md:text-6xl font-black text-white/10 uppercase tracking-widest">Axion Labs v3</h2>
+    </section>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        const video = document.getElementById("vSource");
+        const canvas = document.getElementById("axionCanvas");
+        const ctx = canvas.getContext("2d");
+        const wrapper = document.getElementById("canvasWrapper");
+
+        // Tenta carregar o vídeo
+        video.load();
+
+        video.addEventListener('loadedmetadata', () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            initApp();
+        });
+
+        function initApp() {
+            ScrollTrigger.create({
+                trigger: "#video-trigger-area",
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 0.1, // Sincronização ultra-rápida
+                onUpdate: (self) => {
+                    const prog = self.progress;
+                    
+                    // 1. Sincroniza Frames
+                    video.currentTime = prog * video.duration;
+                    render();
+
+                    // 2. Animação de Entrada e Saída (O vídeo aparece do nada)
+                    if (prog > 0.05 && prog < 0.9) {
+                        wrapper.style.opacity = "1";
+                        wrapper.style.transform = "scale(1)";
+                    } else {
+                        wrapper.style.opacity = "0";
+                        wrapper.style.transform = "scale(0.8)";
+                    }
+                }
+            });
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(video, 0, 0);
+        }
+
+        // Desbloqueio para mobile e navegadores rígidos
+        const handleInteraction = () => {
+            video.play().then(() => {
+                video.pause();
+                render();
+            });
+            window.removeEventListener('scroll', handleInteraction);
+            window.removeEventListener('touchstart', handleInteraction);
+            window.removeEventListener('click', handleInteraction);
+        };
+        window.addEventListener('scroll', handleInteraction);
+        window.addEventListener('touchstart', handleInteraction);
+        window.addEventListener('click', handleInteraction);
+    </script>
+</body>
+</html>
